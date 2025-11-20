@@ -1,0 +1,39 @@
+{
+  "name": "sendy-beem-automation-backend",
+  "version": "1.0.0",
+  "description": "Multi-brand Sendy-Beem SMS Automation Platform Backend",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "nodemon --exec ts-node src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "worker:sms": "ts-node src/workers/sms.worker.ts",
+    "worker:retry": "ts-node src/workers/retry.worker.ts"
+  },
+  "keywords": ["sendy", "beem", "sms", "automation", "webhook"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "mysql2": "^3.6.5",
+    "ioredis": "^5.3.2",
+    "amqplib": "^0.10.3",
+    "axios": "^1.6.2",
+    "dotenv": "^16.3.1",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "express-validator": "^7.0.1",
+    "winston": "^3.11.0",
+    "express-rate-limit": "^7.1.5",
+    "rate-limit-redis": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.10.5",
+    "@types/cors": "^2.8.17",
+    "@types/amqplib": "^0.10.4",
+    "typescript": "^5.3.3",
+    "nodemon": "^3.0.2",
+    "ts-node": "^10.9.2"
+  }
+}
