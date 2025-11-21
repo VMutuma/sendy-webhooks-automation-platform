@@ -26,10 +26,15 @@ export interface RuleCondition {
   value?: any;
 }
 
+export type ActionType = 'beem_sms' | 'beem_whatsapp';
+
 export interface RuleAction {
-  type: 'beem_sms';
+  type: ActionType;
   delay_minutes: number;
   template: string;
+  // WhatsApp specific (optional)
+  media_url?: string;
+  media_type?: 'image' | 'document' | 'video';
 }
 
 export interface Rule {

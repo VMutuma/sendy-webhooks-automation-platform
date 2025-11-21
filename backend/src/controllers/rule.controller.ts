@@ -63,10 +63,10 @@ export async function createRule(req: Request, res: Response): Promise<void> {
     }
     
     for (const action of data.actions) {
-      if (action.type !== 'beem_sms') {
+      if (action.type !== 'beem_sms' && action.type !== 'beem_whatsapp') {
         res.status(400).json({ 
           success: false, 
-          error: 'Invalid action type. Only "beem_sms" is supported' 
+          error: 'Invalid action type. Only "beem_sms" and "beem_whatsapp" are supported' 
         });
         return;
       }
@@ -74,7 +74,7 @@ export async function createRule(req: Request, res: Response): Promise<void> {
       if (!action.template) {
         res.status(400).json({ 
           success: false, 
-          error: 'SMS action must have a template' 
+          error: `${action.type} action must have a template` 
         });
         return;
       }
@@ -82,16 +82,34 @@ export async function createRule(req: Request, res: Response): Promise<void> {
       if (action.delay_minutes === undefined || action.delay_minutes < 0) {
         res.status(400).json({ 
           success: false, 
-          error: 'SMS action must have delay_minutes (0 for immediate)' 
+          error: `${action.type} action must have delay_minutes (0 for immediate)` 
         });
         return;
+      }
+
+      if (action.type === 'beem_whatsapp' && action.media_url) {
+        if (!action.media_type) {
+          res.status(400).json({ 
+            success: false, 
+            error: 'WhatsApp media requires media_type (image, document, or video)' 
+          });
+          return;
+        }
+
+        if (!['image', 'document', 'video'].includes(action.media_type)) {
+          res.status(400).json({ 
+            success: false, 
+            error: 'WhatsApp media_type must be: image, document, or video' 
+          });
+          return;
+        }
       }
     }
     
     const ruleId = await ruleQueries.createRule(data);
     const rule = await ruleQueries.getRuleById(ruleId);
     
-    logger.info(` Rule created: ${data.name} (ID: ${ruleId})`);
+    logger.info(`Rule created: ${data.name} (ID: ${ruleId})`);
     res.status(201).json({ success: true, data: rule });
   } catch (error) {
     logger.error('Error creating rule:', error);
@@ -115,10 +133,10 @@ export async function updateRule(req: Request, res: Response): Promise<void> {
     
     if (data.actions) {
       for (const action of data.actions) {
-        if (action.type !== 'beem_sms') {
+        if (action.type !== 'beem_sms' && action.type !== 'beem_whatsapp') {
           res.status(400).json({ 
             success: false, 
-            error: 'Invalid action type. Only "beem_sms" is supported' 
+            error: 'Invalid action type. Only "beem_sms" and "beem_whatsapp" are supported' 
           });
           return;
         }
@@ -126,9 +144,27 @@ export async function updateRule(req: Request, res: Response): Promise<void> {
         if (!action.template) {
           res.status(400).json({ 
             success: false, 
-            error: 'SMS action must have a template' 
+            error: `${action.type} action must have a template` 
           });
           return;
+        }
+
+        if (action.type === 'beem_whatsapp' && action.media_url) {
+          if (!action.media_type) {
+            res.status(400).json({ 
+              success: false, 
+              error: 'WhatsApp media requires media_type (image, document, or video)' 
+            });
+            return;
+          }
+
+          if (!['image', 'document', 'video'].includes(action.media_type)) {
+            res.status(400).json({ 
+              success: false, 
+              error: 'WhatsApp media_type must be: image, document, or video' 
+            });
+            return;
+          }
         }
       }
     }
@@ -140,7 +176,7 @@ export async function updateRule(req: Request, res: Response): Promise<void> {
     }
     
     const rule = await ruleQueries.getRuleById(id);
-    logger.info(` Rule updated: ${rule?.name} (ID: ${id})`);
+    logger.info(`Rule updated: ${rule?.name} (ID: ${id})`);
     res.json({ success: true, data: rule });
   } catch (error) {
     logger.error('Error updating rule:', error);
@@ -195,7 +231,7 @@ export async function toggleRule(req: Request, res: Response): Promise<void> {
     }
     
     const updatedRule = await ruleQueries.getRuleById(id);
-    logger.info(`🔄 Rule toggled: ${rule.name} (ID: ${id}) - Enabled: ${updatedRule?.is_enabled}`);
+    logger.info(`Rule toggled: ${rule.name} (ID: ${id}) - Enabled: ${updatedRule?.is_enabled}`);
     res.json({ success: true, data: updatedRule });
   } catch (error) {
     logger.error('Error toggling rule:', error);
@@ -209,7 +245,7 @@ export async function toggleRule(req: Request, res: Response): Promise<void> {
 export async function testRule(req: Request, res: Response): Promise<void> {
   try {
     const id = parseInt(req.params.id);
-    const sampleData = req.body;
+    // const sampleData = req.body;
     
     const rule = await ruleQueries.getRuleById(id);
     if (!rule) {
